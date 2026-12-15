@@ -1,0 +1,28 @@
+services:
+  web:
+    build: .
+    labels:
+      traefik.enable: "false"
+    restart: unless-stopped
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      BASE_PATH: ${BASE_PATH:-}
+    ports:
+      - "${BIND_ADDRESS:-127.0.0.1}:${WEB_PORT:-3260}:3000"
+    volumes:
+      - data:/app/data
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3000' + process.env.BASE_PATH + '/').then(r => process.exit(r.ok ? 0 : 1))"
+      interval: 30s
+      start_period: 10s
+      start_interval: 2s
+      timeout: 5s
+      retries: 3
+volumes:
+  data:

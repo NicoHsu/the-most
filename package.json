@@ -1,0 +1,13 @@
+{
+  "name": "the-most",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "dev": "node server.js --demo",
+    "start": "node server.js",
+    "test": "node --test"
+  }
+}

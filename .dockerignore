@@ -1,0 +1,7 @@
+*
+!public/
+!public/**
+!server.js
+!manage.js
+!package.json
+!LICENSE-*

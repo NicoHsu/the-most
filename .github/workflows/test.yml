@@ -1,0 +1,17 @@
+name: Test
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm test
+      - run: docker compose up --build -d --wait --wait-timeout 90
+      - run: curl -fsS http://127.0.0.1:3260/words | grep -F '"demo":false'
+      - if: always()
+        run: docker compose down

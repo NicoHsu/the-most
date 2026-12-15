@@ -1,0 +1,13 @@
+.local/
+data/
+node_modules/
+.env
+.env.*
+!.env.example
+*.db
+*.db-*
+*.sqlite*
+*.log
+.DS_Store
+*:Zone.Identifier
+/style.jpg
