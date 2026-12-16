@@ -8,6 +8,11 @@
   "scripts": {
     "dev": "node server.js --demo",
     "start": "node server.js",
-    "test": "node --test"
+    "test": "node --test",
+    "test:a11y": "node checks/accessibility.js"
+  },
+  "devDependencies": {
+    "axe-core": "4.14.1",
+    "playwright": "1.58.2"
   }
 }

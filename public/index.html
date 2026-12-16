@@ -25,7 +25,9 @@
       <div class="actions">
         <span id="live" title="最近 45 秒內有開啟網頁的瀏覽器數"
           ><b>LIVE</b> <span id="online">–</span> 人在線</span
-        ><button id="share"><i data-icon="share"></i>分享活動</button>
+        ><span id="paused" hidden>已暫停</span>
+        <button id="updates" aria-label="暫停自動更新" title="暫停自動更新">Ⅱ</button>
+        <button id="share"><i data-icon="share"></i>分享活動</button>
       </div>
     </div>
   </header>
@@ -60,10 +62,10 @@
     <div id="stats" hidden></div>
     <footer id="footer"></footer>
   </main>
-  <dialog>
+  <dialog aria-labelledby="postTitle">
     <form>
       <button type="button" id="close" aria-label="關閉">×</button>
-      <h2>匿名投稿</h2>
+      <h2 id="postTitle">匿名投稿</h2>
       <p>聊詞就好，別寫人名或公司機密喔！</p>
       <label>2026 最…<select name="cat"></select></label>
       <label hidden id="custom"

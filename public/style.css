@@ -156,6 +156,22 @@ nav .active:after {
   font: 16px game;
   color: var(--gold);
 }
+#live[hidden] {
+  display: none;
+}
+#updates {
+  padding: 0;
+  width: 32px;
+  height: 32px;
+  color: var(--mint);
+}
+a, button, select {
+  scroll-margin-block: 8px;
+}
+:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 3px;
+}
 #share {
   font-size: 15px;
 }
@@ -666,7 +682,7 @@ meter::-webkit-meter-optimum-value {
 }
 @media (max-width: 370px) {
   #live b {
-    font-size: 0;
+    display: none;
   }
   .brand {
     font-size: 12px;

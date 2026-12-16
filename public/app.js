@@ -99,26 +99,57 @@ function stats(ranked) {
  }</div>
  <div class="panel"><h2>大家都投哪一類？</h2>${groups.map((g) => `<div class="row">${g.name}<b>${g.count} 則 · ${Math.round((100 * g.count) / (words.length || 1))}%</b></div><meter aria-label="${g.name}" value="${g.count}" max="${words.length || 1}"></meter>`).join("")}</div></div>`;
 }
-function render() {
+$("#filters").innerHTML = cats
+  .map((c, i) => `<button data-cat="${i}">${c}</button>`)
+  .join("");
+const pendingVotes = new Set();
+function render({ automatic = false } = {}) {
+  const focused = document.activeElement;
+  const cardId = focused.closest("article")?.id;
+  const ranking = focused.closest("#stats a")?.hash;
+  // Follow a visible control through reordering, but leave readers who
+  // have scrolled away from the focused control at their reading position.
+  let followFocus = !automatic;
+  if (automatic && (cardId || ranking)) {
+    const rect = focused.getBoundingClientRect();
+    followFocus = rect.bottom > 0 && rect.top < innerHeight;
+  }
+  function restoreFocus(target) {
+    target.focus({ preventScroll: true });
+    if (followFocus) target.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }
   const dashboard = location.hash === "#stats";
   $("#wall").hidden = dashboard;
   $("#stats").hidden = !dashboard;
-  $("#wallLink").classList.toggle("active", !dashboard);
-  $("#statsLink").classList.toggle("active", dashboard);
+  for (const link of document.querySelectorAll("nav a")) {
+    const current = link.hash === (dashboard ? "#stats" : "#wall");
+    link.classList.toggle("active", current);
+    if (current) link.setAttribute("aria-current", "page");
+    else link.removeAttribute("aria-current");
+  }
   const ranked = [...words].sort((a, b) => b.total - a.total);
-  if (dashboard) return stats(ranked);
-  $("#filters").innerHTML = cats
-    .map(
-      (c, i) =>
-        `<button data-cat="${i}" class="${filter === i ? "active" : ""}">${c}</button>`,
-    )
-    .join("");
+  if (dashboard) {
+    stats(ranked);
+    if (ranking) restoreFocus($(`#stats a[href="${ranking}"]`) || $("#statsLink"));
+    return;
+  }
+  for (const button of $("#filters").children) {
+    const selected = Number(button.dataset.cat) === filter;
+    button.classList.toggle("active", selected);
+    button.setAttribute("aria-pressed", selected);
+  }
   const results = ($("#sort").value === "hot" ? ranked : words).filter(
     (w) => !filter || w.cat === filter,
   );
   $("#cards").innerHTML =
     results.map(card).join("") ||
     '<p class="empty">還沒有投稿，來寫下第一個詞吧！</p>';
+  for (const id of pendingVotes)
+    $(`#word-${id} .like`)?.setAttribute("aria-disabled", "true");
+  if (cardId) {
+    const action = focused.matches(".like") ? ".like" : ".copy";
+    restoreFocus($(`#${cardId} ${action}`) || $("#sort"));
+  }
 }
 function reveal() {
   if (!/^#word-\d+$/.test(location.hash)) return;
@@ -127,10 +158,23 @@ function reveal() {
   el.scrollIntoView({ block: "center" });
   el.animate([{ background: "#673388" }, { background: "#21143c" }], 1800);
 }
-async function refresh(initial = false) {
+let paused = false;
+let foregroundPending = false;
+async function refresh(initial = false, automatic = false) {
+  // Polling must never supersede an initial load or a user action.
+  if (automatic && foregroundPending) return;
   const seq = ++sequence;
-  const response = await api("/words");
-  if (seq !== sequence) return;
+  foregroundPending = !automatic;
+  let response;
+  try {
+    response = await api("/words");
+  } catch (error) {
+    if (seq !== sequence || (automatic && paused)) return;
+    throw error;
+  } finally {
+    if (seq === sequence) foregroundPending = false;
+  }
+  if (seq !== sequence || (automatic && paused)) return;
   $("#footer").textContent = response.demo
     ? "示範模式 · 含範例投稿與票數"
     : "THE MOST · 2026";
@@ -141,7 +185,7 @@ async function refresh(initial = false) {
     return;
   }
   words = response.words;
-  render();
+  render({ automatic });
   if (initial) reveal();
 }
 window.onhashchange = () => {
@@ -172,7 +216,10 @@ $("#cards").onclick = async (e) => {
   const button = e.target.closest("button");
   if (!button) return;
   if (button.dataset.copy) return share("#word-" + button.dataset.copy);
-  button.disabled = true;
+  const id = button.dataset.id;
+  if (pendingVotes.has(id)) return;
+  pendingVotes.add(id);
+  button.setAttribute("aria-disabled", "true");
   try {
     await api("/vote", {
       id: Number(button.dataset.id),
@@ -182,7 +229,8 @@ $("#cards").onclick = async (e) => {
   } catch {
     notify("無法更新票數，請再試一次");
   } finally {
-    button.disabled = false;
+    pendingVotes.delete(id);
+    $(`#word-${id} .like`)?.removeAttribute("aria-disabled");
   }
 };
 cat.innerHTML = cats
@@ -230,25 +278,40 @@ form.onsubmit = async (e) => {
   }
 };
 refresh(true).catch(() => notify("讀取失敗，請重新整理"));
-setInterval(() => {
-  if (!document.hidden) refresh().catch(() => notify("暫時無法同步"));
-}, 15000);
+function syncWords() {
+  if (paused || document.hidden) return;
+  return refresh(false, true).catch(() => notify("暫時無法同步"));
+}
+setInterval(syncWords, 15000);
+let presenceSequence = 0;
 async function presence() {
-  if (document.hidden) return;
+  if (paused || document.hidden) return;
+  const request = ++presenceSequence;
   try {
     const { count } = await api("/online");
+    if (paused || request !== presenceSequence) return;
     $("#online").textContent = count;
     $("#live b").textContent = "LIVE";
   } catch {
+    if (paused || request !== presenceSequence) return;
     $("#online").textContent = "–";
     $("#live b").textContent = "OFF";
   }
 }
 presence();
 setInterval(presence, 10000);
-document.addEventListener("visibilitychange", () => {
-  if (!document.hidden) {
-    presence();
-    refresh().catch(() => notify("暫時無法同步"));
-  }
-});
+function syncAll() {
+  presence();
+  syncWords();
+}
+document.addEventListener("visibilitychange", syncAll);
+const updates = $("#updates");
+updates.onclick = () => {
+  paused = !paused;
+  updates.textContent = paused ? "▶" : "Ⅱ";
+  updates.title = paused ? "恢復自動更新" : "暫停自動更新";
+  updates.setAttribute("aria-label", updates.title);
+  $("#live").hidden = paused;
+  $("#paused").hidden = !paused;
+  if (!paused) syncAll();
+};
