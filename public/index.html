@@ -9,6 +9,7 @@
     <div class="wrap">
       <a class="brand" href="#wall"
         ><svg
+          aria-hidden="true"
           width="38"
           viewBox="0 0 13 11"
           fill="currentColor"
@@ -31,36 +32,38 @@
       </div>
     </div>
   </header>
-  <section>
-    <canvas width="480" height="124" aria-hidden="true"></canvas>
-    <div class="wrap hero">
-      <div>
-        <div class="badge"><span>年末徵集中</span></div>
-        <h1><b>2026</b> 最<span>OOXX</span>的詞</h1>
-        <p>今年，哪個詞讓你最有感？匿名寫下來，看看誰也懂你。</p>
-        <button class="primary" id="post">
-          <i data-icon="edit"></i>我要匿名投稿
-        </button>
+  <main>
+    <section>
+      <canvas width="480" height="124" aria-hidden="true"></canvas>
+      <div class="wrap hero">
+        <div>
+          <div class="badge"><span>年末徵集中</span></div>
+          <h1><b>2026</b> 最<span>OOXX</span>的詞</h1>
+          <p>今年，哪個詞讓你最有感？匿名寫下來，看看誰也懂你。</p>
+          <button class="primary" id="post">
+            <i data-icon="edit"></i>我要匿名投稿
+          </button>
+        </div>
+        <script src="./scene.js" defer></script>
       </div>
-      <script src="./scene.js" defer></script>
-    </div>
-  </section>
-  <main class="wrap">
-    <div id="wall">
-      <div class="toolbar">
-        <div id="filters"></div>
-        <label class="sort"
-          ><i data-icon="sort"></i
-          ><select aria-label="排序" id="sort">
-            <option value="hot">最熱門</option>
-            <option value="new">最新投稿</option>
-          </select></label
-        >
+    </section>
+    <div class="wrap">
+      <div id="wall">
+        <div class="toolbar">
+          <div id="filters"></div>
+          <label class="sort"
+            ><i data-icon="sort"></i
+            ><select aria-label="排序" id="sort">
+              <option value="hot">最熱門</option>
+              <option value="new">最新投稿</option>
+            </select></label
+          >
+        </div>
+        <div id="cards"></div>
       </div>
-      <div id="cards"></div>
+      <div id="stats" hidden></div>
+      <footer id="footer"></footer>
     </div>
-    <div id="stats" hidden></div>
-    <footer id="footer"></footer>
   </main>
   <dialog aria-labelledby="postTitle">
     <form>

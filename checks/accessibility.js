@@ -19,6 +19,11 @@ try {
   page.on("request", (req) => requests.push(new URL(req.url()).pathname));
   await page.goto("http://127.0.0.1:" + port);
   await page.waitForSelector(".like");
+  const main = page.getByRole("main");
+  assert.equal(await main.count(), 1);
+  assert.equal(await main.getByRole("heading", { level: 1 }).count(), 1);
+  const brand = page.getByRole("link", { name: "THE MOST", exact: true });
+  assert.equal(await brand.locator("svg").getAttribute("aria-hidden"), "true");
   await page.addScriptTag({ path: fileURLToPath(import.meta.resolve("axe-core/axe.min.js")) });
   async function scan() {
     const issues = await page.evaluate(async () => {
